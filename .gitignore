@@ -1,0 +1,139 @@
+# STARC top-level ignore rules.
+# Sub-directories keep their own .gitignore files (riscv_for_dnn/, Host-SW/,
+# compas-driver/dma_driver/xilinx/) for component-specific rules.
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+.nfs*
+
+# ---- Backups / scratch ----
+*.bak
+*.orig
+*.tmp
+
+# ---- Linux kernel module build output (compas-driver) ----
+*.o
+*.ko
+*.mod
+*.mod.c
+*.cmd
+*.o.d
+.cache.mk
+modules.order
+Module.symvers
+.tmp_versions/
+
+# ---- C/C++ build output ----
+a.out
+build/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Host-SW/riscv_npu_app
+Host-SW/Makefile
+Host-SW/data_gen/exec
+Host-SW/data_gen/sim_exec
+riscv_for_dnn/src/*/generators/exec
+riscv_for_dnn/src/riscv/obj_dir/
+
+# ---- Generated Host-SW data (large) ----
+Host-SW/REG*.h
+Host-SW/DATA_*.h
+Host-SW/output*
+
+# ---- Xilinx Vivado / simulation output ----
+vivado_proj/
+.Xil/
+*.cache/
+*.runs/
+*.sim/
+*.ip_user_files/
+*.log
+*.jou
+*.str
+*.pb
+*.wdb
+*.lock
+hs_err_pid*.log
+vivado_pid*.str
+.cxl*
+.cxl.ip/
+compile_simlib/
+transcript
+verification_summary
+
+# ---- Cluster jobs ----
+slurm-*.out
+
+# ---- Xilinx IP output products ----
+# Only each IP's .xci configuration is tracked. Vivado regenerates everything else
+# next to the .xci (those generated files are Xilinx-licensed and must not be committed).
+*.xcix
+riscv_for_dnn/src/DataMover/ip_files/axi_stream_tid_tdest_fifo/*
+!riscv_for_dnn/src/DataMover/ip_files/axi_stream_tid_tdest_fifo/*.xci
+riscv_for_dnn/src/LayerNorm/ip/Xilinx/divfp32/*
+!riscv_for_dnn/src/LayerNorm/ip/Xilinx/divfp32/*.xci
+riscv_for_dnn/src/LayerNorm/ip/Xilinx/fixed2float/*
+!riscv_for_dnn/src/LayerNorm/ip/Xilinx/fixed2float/*.xci
+riscv_for_dnn/src/LayerNorm/ip/Xilinx/sqrtfp32/*
+!riscv_for_dnn/src/LayerNorm/ip/Xilinx/sqrtfp32/*.xci
+riscv_for_dnn/src/dpu-generator/src/xil_lib/addfp32/*
+!riscv_for_dnn/src/dpu-generator/src/xil_lib/addfp32/*.xci
+riscv_for_dnn/src/dpu-generator/src/xil_lib/axis_32bit_fifo/*
+!riscv_for_dnn/src/dpu-generator/src/xil_lib/axis_32bit_fifo/*.xci
+riscv_for_dnn/src/dpu-generator/src/xil_lib/multfp32/*
+!riscv_for_dnn/src/dpu-generator/src/xil_lib/multfp32/*.xci
+riscv_for_dnn/src/dpu-generator/src/xil_lib/subfp32/*
+!riscv_for_dnn/src/dpu-generator/src/xil_lib/subfp32/*.xci
+riscv_for_dnn/src/ext_vrf/xci_files/*
+!riscv_for_dnn/src/ext_vrf/xci_files/*.xci
+riscv_for_dnn/src/generic/xci_files/*
+!riscv_for_dnn/src/generic/xci_files/*.xci
+!riscv_for_dnn/src/generic/xci_files/datapath_fifo_deep/
+riscv_for_dnn/src/generic/xci_files/datapath_fifo_deep/*
+!riscv_for_dnn/src/generic/xci_files/datapath_fifo_deep/*.xci
+riscv_for_dnn/src/mfu/xci_files/axis_32bit_fifo/*
+!riscv_for_dnn/src/mfu/xci_files/axis_32bit_fifo/*.xci
+riscv_for_dnn/src/mfu/xci_files/dataFifo_32bit_256deep/*
+!riscv_for_dnn/src/mfu/xci_files/dataFifo_32bit_256deep/*.xci
+riscv_for_dnn/src/mfu/xci_files/inst_fifo/*
+!riscv_for_dnn/src/mfu/xci_files/inst_fifo/*.xci
+riscv_for_dnn/src/mfu/xci_files/leqfp32_act/*
+!riscv_for_dnn/src/mfu/xci_files/leqfp32_act/*.xci
+riscv_for_dnn/src/mfu/xci_files/mfu_add/*
+!riscv_for_dnn/src/mfu/xci_files/mfu_add/*.xci
+riscv_for_dnn/src/mfu/xci_files/mfu_mult/*
+!riscv_for_dnn/src/mfu/xci_files/mfu_mult/*.xci
+riscv_for_dnn/src/mvm/xci_files/mvm_fifo/*
+!riscv_for_dnn/src/mvm/xci_files/mvm_fifo/*.xci
+riscv_for_dnn/src/mvm/xci_files/mvm_inst_fifo/*
+!riscv_for_dnn/src/mvm/xci_files/mvm_inst_fifo/*.xci
+riscv_for_dnn/src/scheduler/xci_files/*
+!riscv_for_dnn/src/scheduler/xci_files/*.xci
+riscv_for_dnn/src/tensor_manager/xci_files/axis_ixc/*
+!riscv_for_dnn/src/tensor_manager/xci_files/axis_ixc/*.xci
+riscv_for_dnn/src/tensor_manager/xci_files/baseAddr_fifo/*
+!riscv_for_dnn/src/tensor_manager/xci_files/baseAddr_fifo/*.xci
+riscv_for_dnn/src/tensor_manager/xci_files/inst_fifo/*
+!riscv_for_dnn/src/tensor_manager/xci_files/inst_fifo/*.xci
+riscv_for_dnn/src/xilinx_ip/float16_add_dspfull/*
+!riscv_for_dnn/src/xilinx_ip/float16_add_dspfull/*.xci
+riscv_for_dnn/src/xilinx_ip/float16_greater_than/*
+!riscv_for_dnn/src/xilinx_ip/float16_greater_than/*.xci
+riscv_for_dnn/src/xilinx_ip/float16_multiply_dspfull/*
+!riscv_for_dnn/src/xilinx_ip/float16_multiply_dspfull/*.xci
+riscv_for_dnn/src/xilinx_ip/float32_add_dspfull/*
+!riscv_for_dnn/src/xilinx_ip/float32_add_dspfull/*.xci
+riscv_for_dnn/src/xilinx_ip/float32_greater_than/*
+!riscv_for_dnn/src/xilinx_ip/float32_greater_than/*.xci
+riscv_for_dnn/src/xilinx_ip/float32_multiply_dspfull/*
+!riscv_for_dnn/src/xilinx_ip/float32_multiply_dspfull/*.xci
+
+# SoftMax log/exp ROM generator outputs (make gen_log)
+riscv_for_dnn/src/SoftMax/generators/exec
+riscv_for_dnn/src/SoftMax/generators/exp_values.txt
