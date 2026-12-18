@@ -36,15 +36,8 @@ CMakeFiles/
 cmake_install.cmake
 Host-SW/riscv_npu_app
 Host-SW/Makefile
-Host-SW/data_gen/exec
-Host-SW/data_gen/sim_exec
 riscv_for_dnn/src/*/generators/exec
 riscv_for_dnn/src/riscv/obj_dir/
-
-# ---- Generated Host-SW data (large) ----
-Host-SW/REG*.h
-Host-SW/DATA_*.h
-Host-SW/output*
 
 # ---- Xilinx Vivado / simulation output ----
 vivado_proj/

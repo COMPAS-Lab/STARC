@@ -15,6 +15,7 @@ may work but have not been tested.
 | Alveo U280 board files (`xilinx.com:au280:part0:1.1`) | included with Vivado 2020.1 | Board part used by the project |
 | GNU Make | any | `riscv_for_dnn/Makefile` |
 | Perl 5 | any | `bin/genDpuArrayTopWrapper.pl` (`make mvm_rtl`), which generates `src/mvm/DpuArrayTopWrapper.sv` |
+| GCC (C99), optional | any | Only for regenerating the SoftMax log/exp ROM tables (`make gen_log` in `src/SoftMax/generators/`). The generated `log_exp.sv` and `log_mant.sv` are checked in, so a normal build doesn't need it. |
 
 `optbashrc.sh` puts Vivado on your `PATH`. Point it at your install and license first:
 
@@ -64,8 +65,6 @@ source riscv_for_dnn/riscvPath.sh
 | CMake | 3.5 or newer | Building `riscv_npu_app` |
 | STARC runtime binary | not included | Expected at `../../runtime/build/starc/run`, relative to the directory you run the app from |
 | Compiled model weights (`<model>/<ir>/weights.bin`) | not included | Expected under `STARC_WEIGHTS_DIR` (default `../../compiled-models`) |
-| GCC (C99) and Perl 5 | any | Test-data generators in `data_gen/` |
-| Python 3 with NumPy | any | `check_output_seqmatrix.py`, `collect_dumps.py`, `convert_hostsw_output.py` |
 
 You can override the two machine-specific paths when you configure:
 
