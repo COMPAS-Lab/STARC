@@ -25,7 +25,7 @@ export XILINXD_LICENSE_FILE=port@license-server   # or the path to a .lic file
 source riscv_for_dnn/optbashrc.sh 20.1
 ```
 
-Build order: `make mvm_rtl`, then `make create`. `DpuArrayTopWrapper.sv` is generated and not checked in, and `create_proj.tcl` needs it.
+For the full build steps, see [riscv_for_dnn/README.md](riscv_for_dnn/README.md). Build order: `make dpu_rtl`, `make mvm_rtl`, then `make create`. `DpuArrayTopWrapper.sv` is generated and not checked in, and `create_proj.tcl` needs it.
 
 ### DPU generator (`riscv_for_dnn/src/dpu-generator/`)
 
@@ -33,7 +33,7 @@ You only need this to regenerate `target/verilog_files/DpuArrayTop.v` (`make dpu
 
 | Dependency | Version | Notes |
 | --- | --- | --- |
-| Java JDK | **8** | Newer JDKs make the sbt 1.2.7 launcher fail with an error about the Security Manager. |
+| Java JDK | **8 or 11** | Tested with 11. Much newer JDKs make sbt 1.2.7 fail with an error about the Security Manager. |
 | sbt (Scala Build Tool) | 1.2.7 (set in `project/build.properties`) | |
 | Scala 2.11.12, SpinalHDL 1.4.0, slf4j 1.7.30 | downloaded by sbt | sbt fetches these from Maven Central on the first build, so that build needs internet access. |
 
