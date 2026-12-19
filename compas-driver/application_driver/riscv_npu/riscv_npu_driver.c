@@ -10,6 +10,7 @@
 #include <linux/moduleparam.h>
 #include <linux/pci.h>
 #include <linux/sched.h>
+#include <linux/version.h>
 
 #include "riscv_npu_driver.h"
 #include "riscv_npu_ops.h"
@@ -77,6 +78,10 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 		p_table = &hw_table->peripheral_tables[i];
 		if (p_table->peri_base_info.type != TYPE_DMA)
 			continue;
+		if (j >= DMA_NUM_ENGINE) {
+			pr_warn("ignoring extra DMA engines, only %d supported\n", DMA_NUM_ENGINE);
+			break;
+		}
 		dma_info->bar = p_table->peri_base_info.bar;
 		dma_info->offset = p_table->upper_offset;
 		dma_info->offset = (dma_info->offset << 32) | p_table->lower_offset;
@@ -86,6 +91,7 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 		err = dma_device_init(pdev, dma_dev[j], dma_info, NUM_DMA_DESC_COUNT, true);
 		if(err < 0) {
 			pr_err("dma driver init failed!!\n");
+			kfree(dma_info);
 			return -EFAULT;
 		}
 
@@ -102,6 +108,12 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 	}
 	kfree(dma_info);
 
+	// Without this, the first transfer would dereference a NULL dma_dev
+	if (j < DMA_NUM_ENGINE) {
+		pr_err("found %d DMA engine(s) in the hw table, need %d!\n", j, DMA_NUM_ENGINE);
+		return -ENODEV;
+	}
+
 	//ppantode: Storing the global base device
 	// and dma device structures
 	dev.bdev = bdev;
@@ -116,7 +128,12 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 	//init_waitqueue_head(&(dev.epoch_queue)); //WXYZ
 
 	dev.fpga_majorNumber = register_chrdev(0, "compas-fpga", &fpga_fops);
+	// class_create() lost its module owner argument in 6.4
+	#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	dev.fpga_deviceClass = class_create("compas-fpgaClass");
+	#else
+	dev.fpga_deviceClass = class_create(THIS_MODULE, "compas-fpgaClass");
+	#endif
 	dev.fpga_device = device_create(dev.fpga_deviceClass, NULL,
 			MKDEV(dev.fpga_majorNumber, 0), NULL, "compas-fpga");
 			
@@ -151,7 +168,11 @@ static void riscv_npu_remove(void)
 
 	unregister_chrdev(dev.fpga_majorNumber, "compas_fpga");
 	device_destroy(dev.fpga_deviceClass, MKDEV(dev.fpga_majorNumber, 0));
+	// Before 6.4, class_destroy() after class_unregister() is a double free;
+	// class_destroy() alone already unregisters the class.
+	#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 4, 0)
 	class_unregister(dev.fpga_deviceClass);
+	#endif
 	class_destroy(dev.fpga_deviceClass);
 }
 
@@ -171,8 +192,7 @@ static int __init riscv_npu_init(void)
 		pr_err("No dma device found\n");
 		return PTR_ERR(dma_dev[0]);
 	}
-	riscv_npu_probe(base_dev, dma_dev);
-	return 0;
+	return riscv_npu_probe(base_dev, dma_dev);
 }
 
 static void __exit riscv_npu_exit(void)

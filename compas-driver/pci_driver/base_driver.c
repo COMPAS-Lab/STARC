@@ -176,6 +176,16 @@ static int base_device_probe(struct pci_dev *pdev,
 	pci_try_set_mwi(pdev);
 	pr_info("Enabled the PCI device!\n");
 
+	// An unassigned BAR has start address 0. Mapping it would access host
+	// memory at physical address 0 instead of the FPGA.
+	if (pci_resource_start(pdev, HW_TABLE_BAR) == 0 ||
+		pci_resource_len(pdev, HW_TABLE_BAR) < HW_TABLE_LEN) {
+		pr_err("BAR %d has no memory assigned! Warm reboot the host so the BIOS can allocate it.\n",
+				HW_TABLE_BAR);
+		err = -ENODEV;
+		goto err_disable_device;
+	}
+
 	//Set DMA Mask
 	if (!dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(64))) {
 	   	pr_info("64-bit DMA mask set!\n");
@@ -212,6 +222,11 @@ static int base_device_probe(struct pci_dev *pdev,
 
 	hw_table = ioremap(pci_resource_start(pdev, HW_TABLE_BAR)
 								+ HW_TABLE_OFFSET, HW_TABLE_LEN);
+	if (!hw_table) {
+		pr_err("Failed to map the hardware table\n");
+		err = -ENOMEM;
+		goto err_free_fpga_device;
+	}
 	print_table(hw_table);
 	fpga_dev->hw_table = hw_table;
 
@@ -265,6 +280,7 @@ err_free_fpga_device:
 err_free_base_device:
 	if (base_dev)
 		kfree(base_dev);
+	bdev = NULL;
 err_clear_master:
 	pci_clear_master(pdev);
 err_disable_device:
@@ -369,6 +385,7 @@ static struct pci_driver base_device_driver = {
 
 static int __init base_driver_init(void)
 {
+	int err;
 	bool device_found = false;
 	struct pci_dev *dev = NULL;
 
@@ -387,8 +404,18 @@ static int __init base_driver_init(void)
 		pr_err("base_device_driver: no device found!\n");
 		return -ENODEV;
 	}
+	err = pci_register_driver(&base_device_driver);
+	if (err)
+		return err;
+
+	// pci_register_driver() succeeds even if the probe failed
+	if (bdev == NULL) {
+		pr_err("base_device_driver: device could not be initialized!\n");
+		pci_unregister_driver(&base_device_driver);
+		return -ENODEV;
+	}
 	pr_info("module loaded\n");
-	return pci_register_driver(&base_device_driver);
+	return 0;
 }
 
 static void __exit base_driver_exit(void)
