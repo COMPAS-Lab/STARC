@@ -9,7 +9,6 @@
  *
  *  Revision History
  *	Date		18.03.2019
- *  Author		[ppantode]
  *  Revision    [First draft of the new dma driver]
  */
 
@@ -56,7 +55,6 @@ int init_descriptors(dma_dev_t *dma_dev, struct pci_dev *pdev,
 
 	gDMADescCount = desc_count;
 	desc_ring_size = sizeof(struct descriptor) * desc_count;
-	//printk(KERN_INFO "desc_count=%u, ring sizee=%u\n", desc_count,desc_ring_size);
 	gDMASizePerDesc = (1 << dmaSgLenBit) - 1;
 	gDMASizePerDesc = (gDMASizePerDesc >> 6) << 6;
 
@@ -107,12 +105,6 @@ int init_descriptors(dma_dev_t *dma_dev, struct pci_dev *pdev,
 		s2mmDescriptors[i].nextDescMSB = s2mmNextDesc >> 32;
 	}
 
-	// check DMA software structure addresses
-	//pr_info("mm2sring %p s2mmring %p\n",
-	//		&dma_dev->mm2sRing, &dma_dev->s2mmRing);
-	//pr_info("mm2sringPhy %llx s2mmringPhy %llx\n",
-	//		dma_dev->mm2sRing.ringPhys, dma_dev->s2mmRing.ringPhys);
-
 	return 0;
 
 err_out_alloc_s2mm_desc:
@@ -159,7 +151,7 @@ int init_registers(struct pci_dev *pdev, dma_dev_t *dma_dev, struct dma_mem *dma
 	iowrite32((u32)(dma_dev->s2mmRing.ringPhys >> 32),
 			(void *)&dmaRegisters->S2MM_TAILDESC_MSB);
 
-	// TODO: HACK. Add a different flag.
+	// Note: the cyclic flag also controls the MM2S completion interrupt.
 	if (use_cyclic)
 	iowrite32((u32)DMACR_IRQ_EN | dmaRegisters->MM2S_DMACR,
 			(void *)&dmaRegisters->MM2S_DMACR);
@@ -194,23 +186,6 @@ int init_registers(struct pci_dev *pdev, dma_dev_t *dma_dev, struct dma_mem *dma
 		goto err_out_dma_hw_timeout;
 		}
 	}
-/*
-	printk(KERN_ERR "fpga: mm2s CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->MM2S_DMACR),
-		 ioread32((void *)&dmaRegisters->MM2S_DMASR));
-	printk(KERN_ERR "fpga: s2mm CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->S2MM_DMACR),
-		 ioread32((void *)&dmaRegisters->S2MM_DMASR));
-
-	printk(KERN_INFO "mm2s ringPhy:%llx mm2s currentDesc:%x%x\n",
-		 dma_dev->mm2sRing.ringPhys,
-		 ioread32((void *)&dmaRegisters->MM2S_CURDESC_MSB),
-		 ioread32((void *)&dmaRegisters->MM2S_CURDESC));
-	printk(KERN_INFO "s2mm ringPhy:%llx s2mm currentDesc:%x%x\n",
-		 dma_dev->s2mmRing.ringPhys,
-		 ioread32((void *)&dmaRegisters->S2MM_CURDESC_MSB),
-		 ioread32((void *)&dmaRegisters->S2MM_CURDESC));
-*/
 	return 0;
 
 err_out_dma_hw_timeout:
@@ -228,7 +203,7 @@ void configureDMA(u64 Address, unsigned int len, dma_dev_t *dma_dev,
 	unsigned int j;
 
 	if (dmaEngine == MM2S_ENGINE){
-		Ring = &(dma_dev->mm2sRing); //this is the problem!
+		Ring = &(dma_dev->mm2sRing);
 	}
 	else if (dmaEngine == S2MM_ENGINE){
 		Ring = &(dma_dev->s2mmRing);
@@ -236,7 +211,7 @@ void configureDMA(u64 Address, unsigned int len, dma_dev_t *dma_dev,
 	else
 		BUG();
 
-	if (len <= 0 /*&& len % data_align != 0*/ ) {
+	if (len <= 0) {
 		pr_err("Wrong DMA transfer length! Length must > 0 and aligned \n");
 		return;
 	}
@@ -249,13 +224,7 @@ void configureDMA(u64 Address, unsigned int len, dma_dev_t *dma_dev,
 	numDescRequired = compute_ceil(len, gDMASizePerDesc);
 	numDescRequired = min(numDescRequired, gDMADescCount);
 
-	/*printk("Start of %d DMA transaction, numDescReq: %d, "
-					"total length: %d\n",
-		dmaEngine, numDescRequired, len);
-*/
-
 	// check DMA complete status and recycle rings
-	// TODO: Change Name of flag
 	if (
 		(numDescRequired > Ring->freeCnt) || isWaitComplete)
 	baseRecycleRings(Ring);
@@ -273,13 +242,11 @@ void configureDMA(u64 Address, unsigned int len, dma_dev_t *dma_dev,
 			if (flag & (TX_EOF | TX_SOF)) {
 				if((flag & TX_SOF) && j == 0) {
 					Ring->ringVirt[Ring->tail].control.sof = 1;
-					//printk(KERN_INFO "Setting the start************* %d %d\n", Ring->tail, Ring->head);
 				}
 				else
 					Ring->ringVirt[Ring->tail].control.sof = 0;
 				if((flag & TX_EOF) && j == (numDescRequired - 1)) {
 					Ring->ringVirt[Ring->tail].control.eof = 1;
-					//printk(KERN_INFO "Setting the end ############## %d %d\n", Ring->tail, Ring->head) ;
 				}
 				else
 					Ring->ringVirt[Ring->tail].control.eof = 0;
@@ -313,7 +280,7 @@ void configureDMA(u64 Address, unsigned int len, dma_dev_t *dma_dev,
 	(sizeof(struct descriptor) * lastDescInCurrTran);
 }
 
-//TODO: add dmaEngine, return transferedBytes
+// Note: transferred bytes are counted but not returned.
 void baseRecycleRings(struct ringBuffer *ring)
 {
 	unsigned int pendingCnt;
@@ -324,13 +291,10 @@ void baseRecycleRings(struct ringBuffer *ring)
 	pendingCnt = gDMADescCount - ring->freeCnt;
 
 	if (pendingCnt == 0) {
-		//printk(KERN_INFO "No need to recycle descriptors");
 		return;
 	}
 	if (pendingCnt < 0)
 		BUG();
-	//printk(KERN_INFO "Recycling descriptors-free:%d, pending:%d\n",
-	//	   ring->freeCnt, pendingCnt);
 
 	timeout = 0;
 	while (pendingCnt != 0) {
@@ -353,10 +317,9 @@ void baseRecycleRings(struct ringBuffer *ring)
 			break;
 		}
 	}
-	//printk(KERN_INFO "Pending descriptors recycled.\n");
 }
 
-//TODO Integrate it with baseRecycleRings
+// Note: overlaps in function with baseRecycleRings().
 int dma_wait_check(struct ringBuffer *ring, int dmaEngine)
 {
 	int rx_eof = 1, i;
@@ -425,21 +388,12 @@ void start_dma(dma_dev_t *dma_dev, int dmaEngine, bool isSync)
 		iowrite32((u32)(tailPhyAddr >> 32),
 					(void *)&dmaRegisters->MM2S_TAILDESC_MSB);
 					
-		/*printk(KERN_ERR "fpga: mm2s CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->MM2S_DMACR),
-		 ioread32((void *)&dmaRegisters->MM2S_DMASR));
-		printk(KERN_ERR "fpga: s2mm CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->S2MM_DMACR),
-		 ioread32((void *)&dmaRegisters->S2MM_DMASR));
-			*/		
-					
 		if (isSync)
 			wait_event_interruptible(dma_dev->mm2sIntrWaitQueue,
 							!(dma_dev->mm2sRing.isWaitingIntr));
 	}
 	else if (dmaEngine == S2MM_ENGINE) {
 		
-		//printk(KERN_INFO "we have started the s2mm dma\n");
 		
 		dma_dev->s2mmRing.isWaitingIntr = true;
                 debug(KERN_INFO "tail=%llu\n", dma_dev->s2mmRing.tailPhyAddr);
@@ -449,16 +403,6 @@ void start_dma(dma_dev_t *dma_dev, int dmaEngine, bool isSync)
 		iowrite32((u32)(tailPhyAddr >> 32),
 				(void *)&dmaRegisters->S2MM_TAILDESC_MSB);
 				
-		/*printk(KERN_INFO "we are waiting on the s2mm dma\n");
-		
-		printk(KERN_ERR "fpga: mm2s CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->MM2S_DMACR),
-		 ioread32((void *)&dmaRegisters->MM2S_DMASR));
-		printk(KERN_ERR "fpga: s2mm CR & SR: %x, %x\n",
-		 ioread32((void *)&dmaRegisters->S2MM_DMACR),
-		 ioread32((void *)&dmaRegisters->S2MM_DMASR));
-		*/
-		
 		if (isSync)
 			wait_event_interruptible(dma_dev->s2mmIntrWaitQueue,
 							!(dma_dev->s2mmRing.isWaitingIntr));

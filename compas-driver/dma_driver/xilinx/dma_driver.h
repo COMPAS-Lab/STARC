@@ -9,7 +9,6 @@
  *
  *  Revision History
  *	Date		19.03.2019
- *  Author		[ppantode]
  *  Revision    [First draft of the new dma driver]
  */
 

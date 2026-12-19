@@ -1,0 +1,58 @@
+*.class
+*.log
+*.bak
+*.txt
+
+# sbt specific
+.cache/
+.history/
+.lib/
+dist/*
+target/*
+lib_managed/
+src_managed/
+project/boot/
+project/plugins/project/
+project/target/
+project/project/
+
+# Scala-IDE specific
+.scala_dependencies
+.worksheet
+.idea
+project/metals.sbt
+out
+
+# Eclipse
+bin/
+.classpath
+.project
+.settings
+.cache-main
+
+#Editors
+.vscode
+.bloop/
+.metals/
+
+#User
+/*.vhd
+/*.v
+*.cf
+*.json
+!tester/src/test/resources/*.vhd
+cmake-build
+
+#simulation files
+tmp/
+*work/
+*.wlf
+transcript
+*.vcd
+
+# Python
+__pycache__
+
+# Vivado Projects
+vivado_proj*
+.Xil

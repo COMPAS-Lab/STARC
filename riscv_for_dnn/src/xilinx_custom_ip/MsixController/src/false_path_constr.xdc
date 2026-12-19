@@ -1,0 +1,2 @@
+set_property ASYNC_REG TRUE [get_cells -hierarchical -filter {NAME =~ *genblk1[*].u_Synchronizer/sync_reg*_reg}]
+set_false_path -to [get_cells -hierarchical -filter {NAME =~ *genblk1[*].u_Synchronizer/sync_reg0_reg}]

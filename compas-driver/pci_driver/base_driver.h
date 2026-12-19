@@ -7,8 +7,8 @@
 
 /*
  * Macros for PCI.
- * BASE_PCI_VENDOR_ID: Depends on Vender
- * BASE_PCI_DEVICE_ID: Depends on ???
+ * BASE_PCI_VENDOR_ID: PCI vendor ID of the FPGA
+ * BASE_PCI_DEVICE_ID: must match the device ID configured in the PCIe IP
  */
 
 #define KBUILD_MODULE 		"pci device driver"

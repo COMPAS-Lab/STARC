@@ -25,11 +25,11 @@ export XILINXD_LICENSE_FILE=port@license-server   # or the path to a .lic file
 source riscv_for_dnn/optbashrc.sh 20.1
 ```
 
-For the full build steps, see [riscv_for_dnn/README.md](riscv_for_dnn/README.md). Build order: `make dpu_rtl`, `make mvm_rtl`, then `make create`. `DpuArrayTopWrapper.sv` is generated and not checked in, and `create_proj.tcl` needs it.
+For the full build steps, see [riscv_for_dnn/README.md](riscv_for_dnn/README.md). Build order: `make dpu_rtl`, `make mvm_rtl`, then `make create`. `DpuArrayTop.v` and `DpuArrayTopWrapper.sv` are generated and not checked in, and `create_proj.tcl` needs both.
 
 ### DPU generator (`riscv_for_dnn/src/dpu-generator/`)
 
-You only need this to regenerate `target/verilog_files/DpuArrayTop.v` (`make dpu_rtl`), for example after changing `src/mvm/mvm_params`. A copy generated with the default parameters is checked in.
+Required for every build. It generates `target/verilog_files/DpuArrayTop.v` (`make dpu_rtl`) from the settings in `src/mvm/mvm_params`. The generated file is not checked in.
 
 | Dependency | Version | Notes |
 | --- | --- | --- |

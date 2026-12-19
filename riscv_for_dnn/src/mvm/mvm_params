@@ -1,0 +1,5 @@
+num_mults = 8
+num_dpu = 8
+max_num_wei_per_dpu = 64
+max_num_grps = 256
+num_rows = 4

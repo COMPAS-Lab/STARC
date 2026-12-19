@@ -10,7 +10,6 @@
  *
  *  Revision History
  *	Date		18.03.2019
- *  Author		[ppantode]
  *  Revision    [First draft of the new dma driver]
  */
 
@@ -60,18 +59,15 @@ typedef volatile u32    reg_t;
 /*
  * Macros to be used by the application driver
  * to tell the dma_driver which direction to use
- * TODO: Should I use DMA Direction?
  */
 #define MM2S_ENGINE 0
 #define S2MM_ENGINE 1
 
 #define DMA_INIT_TIMEOUT (0x10)
 
-// align the transferred data to this amount(unit is byte)
-// This restriction is from Xilinx AXI DMA without 
+// Transferred data must be aligned. This restriction is from Xilinx AXI DMA without 
 // "allow unaligned transfer" config. The data needs to be
 // aligned to the datawidth of DMA's AXI stream channel. 
-//#define DATA_ALIGNMENT 64
 
 #define INTR_WAIT_TIMEOUT 		0x1
 

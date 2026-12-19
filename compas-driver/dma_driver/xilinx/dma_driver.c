@@ -9,8 +9,7 @@
  *
  *  Revision History
  *	Date		19.03.2019
- *  Author		[ppantode]
- *  Revision    [First draft of the new dna driver]
+ *  Revision    [First draft of the new dma driver]
  */
 
 #include <linux/module.h>
@@ -55,13 +54,11 @@ dma_addr_t translate_from_virt_to_phys(unsigned long addr)
 	pmd_t *pmd;
 	struct vm_area_struct *vma = find_vma(current->mm,addr);
 
-	//printk(KERN_INFO "fpga: temp - walking the page tables\n");
 	if(!(vma->vm_flags & VM_HUGETLB)){
 		printk(KERN_ERR "fpga: translate a non-hugepage address\n");
 		return 0;
 	}
 
-	//printk(KERN_INFO "fpga: translate virt addr: 0x%lx\n",addr);
 	pgd = pgd_offset(current->mm,addr);
 	if(!pgd_none(*pgd) && !pgd_bad(*pgd)){
 		#if LINUX_VERSION_CODE >= KERNEL_VERSION(4, 15, 0)
@@ -349,16 +346,13 @@ void dma_device_transfer_m2m(dma_dev_t *dma_dev, u64 srcAddress, unsigned int le
 
 		dma_device_start(dma_dev, MM2S_ENGINE, false);
 		
-		//printk(KERN_INFO "DMA MM2S_ENGINE done!\n");
 		
 		dma_device_configure( destAddress, len,
 			dma_dev, true, S2MM_ENGINE, flag);
 			
-		//printk(KERN_INFO "DMA S2MM_ENGINE pre-launch!\n");
 		
 		dma_device_start(dma_dev, S2MM_ENGINE, true);
 		
-		//printk(KERN_INFO "DMA S2MM_ENGINE began!\n");
 
 	}
 }
@@ -384,18 +378,8 @@ void dma_device_cleanup(dma_dev_t *dmaDev)
 						dmaDev->mm2sRing.ringVirt, dmaDev->mm2sRing.ringPhys);
 	}
 
-  //clear_interrupts(dmaRegisters);
 
   // Hardware cleanup
-  /*iowrite32(ioread32((void *)&dmaRegisters->MM2S_DMACR) & (~DMACR_IRQ_EN),
-			(void *)&dmaRegisters->MM2S_DMACR);
-  iowrite32(ioread32((void *)&dmaRegisters->MM2S_DMACR) & (~DMACR_ERR_IRQ_EN),
-			(void *)&dmaRegisters->MM2S_DMACR);
-  iowrite32(ioread32((void *)&dmaRegisters->S2MM_DMACR) & (~DMACR_IRQ_EN),
-			(void *)&dmaRegisters->S2MM_DMACR);
-  iowrite32(ioread32((void *)&dmaRegisters->S2MM_DMACR) & (~DMACR_ERR_IRQ_EN),
-			(void *)&dmaRegisters->S2MM_DMACR);*/
-
 	iowrite32((u32)DMACR_RESET | dmaRegisters->MM2S_DMACR,
 				(void *)&dmaRegisters->MM2S_DMACR);
 	iowrite32((u32)DMACR_RESET | dmaRegisters->S2MM_DMACR,
@@ -423,7 +407,6 @@ EXPORT_SYMBOL(dma_device_cleanup);
 void dma_device_clear_interrupts(struct dmaRegAddrMap *dmaRegisters)
 {
   // In NIC, right now, only S2MM is enabled.
-  //baseclearTheInterrupts(dmaRegisters, MM2S_ENGINE);
   baseclearTheInterrupts(dmaRegisters, S2MM_ENGINE);
 }
 EXPORT_SYMBOL(dma_device_clear_interrupts);

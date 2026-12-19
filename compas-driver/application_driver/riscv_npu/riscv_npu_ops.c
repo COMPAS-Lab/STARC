@@ -31,18 +31,16 @@ int fpga_close(struct inode *inodep, struct file *filep) {
 	return 0;
 }
 
-/* TODO: Hard coded to use the 0th dma_dev
- * Will need to change when multiple dma engines
- * are present in the HW. Two approaches:
- * -Maybe pass the dma_dev to use in the ioctl
- * -Devise a stratergy to use all dma's effectively
+/*
+ * Limitation: only DMA engine 0 is used. Hardware with
+ * several DMA engines needs a way to select one, such as
+ * an ioctl argument.
  */
 long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_param) {
 	int err;
 	long transferred_len = 0;
 	switch (ioc_num) {
 		case RISCV_NPU_WRITE: { //set up RiscV regs
-			//pr_info("RISCV_NPU_WRITE command\n");
 			
 			struct riscv_npu_write_cmd cmd;
 			volatile u64 *control_addr;
@@ -50,7 +48,6 @@ long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_para
 								sizeof(struct riscv_npu_write_cmd));
 			if (err)
 			return -EFAULT;
-			//dev.riscv_npu_base
 		
 			control_addr = (volatile u64 *)(cmd.address + dev.riscv_npu_base);
 			*((volatile unsigned int   *) control_addr) = (unsigned int )cmd.data;
@@ -60,7 +57,6 @@ long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_para
 			break;
 		}
 		case RISCV_NPU_READ: { //set up RiscV regs
-			//pr_info("RISCV_NPU_WRITE command\n");
 			
 			struct riscv_npu_write_cmd cmd;
 			volatile u64 *control_addr;
@@ -69,18 +65,15 @@ long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_para
 								sizeof(struct riscv_npu_write_cmd));
 			if (err)
 			return -EFAULT;
-			//dev.riscv_npu_base
 		
 			control_addr = (volatile u64 *)(cmd.address + dev.riscv_npu_base);
 			
-			//*((volatile unsigned int   *) control_addr) = (unsigned int )cmd.data;
 			control_data = *((volatile unsigned int   *) control_addr);
 			pr_info("READ: Addr: %lx, Data: %x", cmd.address + dev.riscv_npu_base, control_data);
 
 			break;
 		}
 		 case RISCV_NPU_SEND_DATA_BLOCK_CMD: {
-			//pr_info("RISCV_NPU_SEND_DATA_BLOCK_CMD command\n");
 			struct riscv_npu_data_input_cmd cmd;
 	
 			// read data from user space
@@ -94,7 +87,6 @@ long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_para
 			break;
 		}
 		case RISCV_NPU_GET_DATA_BLOCK_CMD: {
-			//pr_info("RISCV_NPU_GET_DATA_BLOCK_CMD command\n");
 			struct riscv_npu_read_data cmd;
 			
 			//move data from userspace (ioc_param) to kernel (cmd)
@@ -107,7 +99,6 @@ long fpga_ioctl(struct file *filep, unsigned int ioc_num, unsigned long ioc_para
 			break;
 		}
 		case COMPAS_IOC_ALLOC_DMA_BUF: {
-			//pr_info("COMPAS_IOC_ALLOC_DMA_BUF command\n");
 			struct compas_alloc_dma_buf_cmd cmd;
 			unsigned long err;
 			err = copy_from_user(

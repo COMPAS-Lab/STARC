@@ -29,7 +29,6 @@ public:
   int check_riscv_status(__u64 offset);
   int check_riscv_data(__u64 offset, __u64 length);
   int save_riscv_data(__u64 offset, __u64 length, std::string filePath, std::string variableName, int W_WIDTH);
-  int do_riscv_cheat(__u64 offsetRead, __u64 length, int cheatType, __u64 offsetWrite, unsigned int VECTOR_LEN, unsigned int STRIDE);
   int begin_exec(__u32 mainPtr);
   int init_fixed_data(__u64 RISCV_DATA_LENGTH, __u64 RISCV_DATA_OFFSET, int FixedData);
   int end_exec();

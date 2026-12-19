@@ -57,9 +57,8 @@ void Riscv_NPU_device::write_riscv_register(unsigned int reg_addr,
 }
 
 int Riscv_NPU_device::init_riscv_code(__u64 RISCV_CODE_LENGTH, const std::string Filename) {
-  //allocate hugepage mem
+  //allocate memory for the code
   char *code;
-  //code = (char *) mmap (NULL, RISCV_CODE_LENGTH, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_HUGETLB, -1, 0);
   code = (char *) mmap (NULL, RISCV_CODE_LENGTH, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (code == MAP_FAILED)
     throw runtime_error("Riscv_NPU_device(): can't allocate mem for code");
@@ -78,18 +77,13 @@ int Riscv_NPU_device::init_riscv_code(__u64 RISCV_CODE_LENGTH, const std::string
       return 1;
    }
   
-  //memcpy(code, w_fcontent.data(), RISCV_CODE_LENGTH);
-  //cout << "code size: " << RISCV_CODE_LENGTH << endl;
   
   compas_alloc_dma_buf_cmd cmd1{RISCV_CODE_LENGTH};
   checked_ioctl(dev_fd, COMPAS_IOC_ALLOC_DMA_BUF, &cmd1);
 
 
-  //auto t_start = steady_clock::now();
   riscv_npu_data_input_cmd cmd{code, RISCV_CODE_LENGTH, 0};
   checked_ioctl(dev_fd, RISCV_NPU_SEND_DATA_BLOCK_CMD, &cmd);
-  //double elapsed_time = duration_cast<duration<double> >(steady_clock::now() - t_start).count();
-  //cout << "Transferring code takes " << elapsed_time << " sec" << endl;
 
   if (code != NULL)
     if (munmap(code, RISCV_CODE_LENGTH)) 
@@ -159,7 +153,7 @@ void Riscv_NPU_device::init_riscv_buffer(const void *src, __u64 length, __u64 np
 }
 
 int Riscv_NPU_device::init_fixed_data(__u64 RISCV_DATA_LENGTH, __u64 RISCV_DATA_OFFSET, int FixedData) {
-  //allocate hugepage mem
+  //allocate memory for the data
   char *data;
   data = (char *) mmap (NULL, RISCV_DATA_LENGTH, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (data == MAP_FAILED)
@@ -188,11 +182,8 @@ int Riscv_NPU_device::check_riscv_status(__u64 offset) {
   compas_alloc_dma_buf_cmd cmd1{64};
   checked_ioctl(dev_fd, COMPAS_IOC_ALLOC_DMA_BUF, &cmd1);
 		
-  //auto t_start = steady_clock::now();
   riscv_npu_read_data cmd{status, 64, offset};
   checked_ioctl(dev_fd, RISCV_NPU_GET_DATA_BLOCK_CMD, &cmd);
-  //double elapsed_time = duration_cast<duration<double> >(steady_clock::now() - t_start).count();
-  //cout << "Getting the Status takes " << elapsed_time << " sec" << endl;
   if(DEBUG){
     for(int i =0; i< 4; i=i+4)
         cout << "[Status] " << hex << ((((uint8_t)status[i+3] * 256 + (uint8_t)status[i+2]) * 256 + (uint8_t)status[i+1]) * 256 + (uint8_t)status[i]) << endl;
@@ -200,7 +191,7 @@ int Riscv_NPU_device::check_riscv_status(__u64 offset) {
   int output = ((((uint8_t)status[3] * 256 + (uint8_t)status[2]) * 256 + (uint8_t)status[1]) * 256 + (uint8_t)status[0]);
   
   if (status != NULL)
-    if (munmap(status, 64)) //fix this 
+    if (munmap(status, 64))
       throw runtime_error("Riscv_NPU_device(): failed to release status mem! Err " + to_string(errno));
 
   return output;
@@ -216,11 +207,8 @@ int Riscv_NPU_device::check_riscv_data(__u64 offset, __u64 length) {
   compas_alloc_dma_buf_cmd cmd1{length};
   checked_ioctl(dev_fd, COMPAS_IOC_ALLOC_DMA_BUF, &cmd1);
 		
-  //auto t_start = steady_clock::now();
   riscv_npu_read_data cmd{status, length, offset};
   checked_ioctl(dev_fd, RISCV_NPU_GET_DATA_BLOCK_CMD, &cmd);
-  //double elapsed_time = duration_cast<duration<double> >(steady_clock::now() - t_start).count();
-  //cout << "Getting the data takes " << elapsed_time << " sec" << endl;
   if(DEBUG){
     for(unsigned int i =0; i< length; i=i+4)
 	  cout << "The current data is :" << hex << ((((uint8_t)status[i+3] * 256 + (uint8_t)status[i+2]) * 256 + (uint8_t)status[i+1]) * 256 + (uint8_t)status[i]) << endl;
@@ -229,119 +217,11 @@ int Riscv_NPU_device::check_riscv_data(__u64 offset, __u64 length) {
   int output = ((((uint8_t)status[3] * 256 + (uint8_t)status[2]) * 256 + (uint8_t)status[1]) * 256 + (uint8_t)status[0]);
   
   if (status != NULL)
-    if (munmap(status, length)) //fix this 
+    if (munmap(status, length))
       throw runtime_error("Riscv_NPU_device(): failed to release data mem! Err " + to_string(errno));
 
   return output;
 }
-/*
-int Riscv_NPU_device::do_riscv_cheat(__u64 offsetRead, __u64 length, int cheatType, __u64 offsetWrite, unsigned int VECTOR_LEN, unsigned int STRIDE) {
-
-  char *status;
-	status = (char *) mmap (NULL, length, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-	if (status == MAP_FAILED)
-		throw runtime_error("Riscv_NPU_device(): can't allocate mem for data");
-		
-  compas_alloc_dma_buf_cmd cmd1{length};
-  checked_ioctl(dev_fd, COMPAS_IOC_ALLOC_DMA_BUF, &cmd1);
-  riscv_npu_read_data cmd{status, length, offsetRead};
-  checked_ioctl(dev_fd, RISCV_NPU_GET_DATA_BLOCK_CMD, &cmd);
-  
-  for(unsigned int row = 0; row < length; row+=STRIDE*4) { //loop over all "rows"
-  
-  if(cheatType == 1){//SoftMax
-  
-    float base = 0.0;
-    float number = 0.0;
-    uint32_t element = 0;
-    for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);     
-		base = base + pow(2.71828,number);
-    }
-    if(base < 1) base = 1;
-    for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);
-        number = pow(2.71828,number)/base;
-        if(number < 1e-30 || base > 1e30)        
-            number = 0.0;   
-        element = *((uint32_t*)&number);
-        memcpy(&(status[row+i]), &element, 4);
-        //cout << "The updated data for row " << row/4 << " and vector " <<i/4 <<" is " << ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]) << endl;
-    }
-  }//end of SoftMax
-  
-    if(cheatType == 2){//LN
-  
-    float mean = 0.0;
-	float std = 0.0;
-	float var = 0.0;
-    float number = 0.0;
-    uint32_t element = 0;
-    for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);     
-		mean = mean + number;
-    }
-    mean = mean/VECTOR_LEN;
-	for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);     
-		std = std + pow(number-mean, 2);
-    }
-	std = std / VECTOR_LEN;
-    //cout << "std is " << std << endl;
-	var = sqrtf(std+0.0001);
-    for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);
-		number = ((number-mean)/var);
-        element = *((uint32_t*)&number);
-        memcpy(&(status[row+i]), &element, 4);
-        //cout << "The updated data for row " << row/4 << " and vector " <<i/4 <<" is " << ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]) << endl;
-    }
-  }//end of LN
-  
-    if(cheatType == 3){//GeLu
-  
-
-    for(unsigned int i =0; i< VECTOR_LEN*4; i+=4) //loop within a "row"
-    {
-		float number = 0.0;
-		float number2 = 0.0;
-		uint32_t element = 0;
-        element = ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]);
-        number = *((float*)&element);
-		number2 = (1+tanh(sqrt(2/3.14159)*(number+0.044715*pow(number,3))));
-		number = 0.5*number*number2;
-        element = *((uint32_t*)&number);
-        memcpy(&(status[row+i]), &element, 4);
-        //cout << "The updated data for row " << row/4 << " and vector " <<i/4 <<" is " << ((((uint8_t)status[row+i+3] * 256 + (uint8_t)status[row+i+2]) * 256 + (uint8_t)status[row+i+1]) * 256 + (uint8_t)status[row+i]) << endl;
-    }
-  }//end of GeLu
-  
-   if(cheatType == 4){//NOP
-  }//end of NOP
-  
-  
-  }//end of loop over rows
-  
-  riscv_npu_data_input_cmd cmd2{status, length, offsetWrite};
-  checked_ioctl(dev_fd, RISCV_NPU_SEND_DATA_BLOCK_CMD, &cmd2);
-  
-  if (status != NULL)
-    if (munmap(status, length))
-      throw runtime_error("Riscv_NPU_device(): failed to release data mem! Err " + to_string(errno));
-
-  return 1;
-}
-*/
 
 int Riscv_NPU_device::save_riscv_data(__u64 offset, __u64 length, std::string filePath, std::string variableName, int W_WIDTH) {
 
@@ -353,11 +233,8 @@ int Riscv_NPU_device::save_riscv_data(__u64 offset, __u64 length, std::string fi
   compas_alloc_dma_buf_cmd cmd1{length};
   checked_ioctl(dev_fd, COMPAS_IOC_ALLOC_DMA_BUF, &cmd1);
 		
-  //auto t_start = steady_clock::now();
   riscv_npu_read_data cmd{status, length, offset};
   checked_ioctl(dev_fd, RISCV_NPU_GET_DATA_BLOCK_CMD, &cmd);
-  //double elapsed_time = duration_cast<duration<double> >(steady_clock::now() - t_start).count();
-  //cout << "Getting the data takes " << elapsed_time << " sec" << endl;
   
   ofstream wf(filePath);
    if(!wf) {
@@ -383,7 +260,7 @@ int Riscv_NPU_device::save_riscv_data(__u64 offset, __u64 length, std::string fi
   int output = ((((uint8_t)status[3] * 256 + (uint8_t)status[2]) * 256 + (uint8_t)status[1]) * 256 + (uint8_t)status[0]);
   
   if (status != NULL)
-    if (munmap(status, length)) //fix this 
+    if (munmap(status, length))
       throw runtime_error("Riscv_NPU_device(): failed to release data mem! Err " + to_string(errno));
 
   return output;
@@ -392,30 +269,22 @@ int Riscv_NPU_device::save_riscv_data(__u64 offset, __u64 length, std::string fi
 
 int Riscv_NPU_device::begin_exec(__u32 mainPtr) {
 
-  //auto t_start = steady_clock::now();
   
   riscv_npu_write_cmd cmd1{STACK_PTR_ADDR, 0x70000000};
   checked_ioctl(dev_fd, RISCV_NPU_WRITE, &cmd1);
-    //cout << "set lower stack" << endl;
   riscv_npu_write_cmd cmd2{STACK_PTR_ADDR_MSB, 0x00008000};
   checked_ioctl(dev_fd, RISCV_NPU_WRITE, &cmd2);
-    //cout << "set upper stack" << endl;
   riscv_npu_write_cmd cmd3{START_PTR_ADDR, mainPtr};
   checked_ioctl(dev_fd, RISCV_NPU_WRITE, &cmd3);
-   // cout << "set lower entry" << endl;
   riscv_npu_write_cmd cmd4{START_PTR_ADDR_MSB, 0x00008000};
   checked_ioctl(dev_fd, RISCV_NPU_WRITE, &cmd4);
-    //cout << "set upper entry" << endl;
   riscv_npu_write_cmd cmd5{EXEC_ADDR, 0x1};
   checked_ioctl(dev_fd, RISCV_NPU_WRITE, &cmd5);
-    //cout << "set start bit" << endl;
 
   riscv_npu_write_cmd cmd6{START_PTR_ADDR, 0x0};
   checked_ioctl(dev_fd, RISCV_NPU_READ, &cmd6);
   
 
-  //double elapsed_time = duration_cast<duration<double> >(steady_clock::now() - t_start).count();
-  //cout << "Setting up the RiscV register took " << elapsed_time << " sec" << endl;
   
 
   return 0;

@@ -61,7 +61,7 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 	struct hw_info_table *hw_table;
 	struct peripheral_table *p_table;
 
-	printk("Start of Hardware table setup");
+	pr_debug("setting up hardware table\n");
 	
 	hw_table = base_device_get_hw_table(bdev);
 	if (IS_ERR(hw_table)) {
@@ -87,7 +87,7 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 		dma_info->offset = (dma_info->offset << 32) | p_table->lower_offset;
 		dma_info->len = DMA_HARDWARE_LEN;
 		dma_info->transfer_len_width = p_table->peri_exnd_info.dma_info.tf_len_width;
-		printk("probing... \n");
+		pr_debug("initializing DMA engine %d\n", j);
 		err = dma_device_init(pdev, dma_dev[j], dma_info, NUM_DMA_DESC_COUNT, true);
 		if(err < 0) {
 			pr_err("dma driver init failed!!\n");
@@ -114,7 +114,7 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 		return -ENODEV;
 	}
 
-	//ppantode: Storing the global base device
+	//Storing the global base device
 	// and dma device structures
 	dev.bdev = bdev;
 	
@@ -125,7 +125,6 @@ static int riscv_npu_probe(base_device *bdev, dma_dev_t **dma_dev)
 		err = -ENODEV;
 	}
 	
-	//init_waitqueue_head(&(dev.epoch_queue)); //WXYZ
 
 	dev.fpga_majorNumber = register_chrdev(0, "compas-fpga", &fpga_fops);
 	// class_create() lost its module owner argument in 6.4
@@ -186,7 +185,7 @@ static int __init riscv_npu_init(void)
 		pr_err("No base device found\n");
 		return PTR_ERR(base_dev);
 	}
-	// TODO: Change dma_device_get to return an array
+	// Note: dma_device_get() returns a single DMA device
 	dma_dev[0] = dma_device_get(base_dev->pdev);
 	if (IS_ERR(dma_dev[0])) {
 		pr_err("No dma device found\n");
@@ -259,7 +258,6 @@ int transferDataToFPGA(void *ptr, size_t len, size_t offset) {
 	#endif
 	diff = dma_finish-dma_start;
 	scaleFactor = (u32)((1000000) << 10)/(HZ*(u32)100000u);
-	//printk(KERN_INFO "dma ns %ld\n", (diff * scaleFactor) >> 10);
 	return 0;
 }
 
@@ -279,7 +277,6 @@ int transferDataFromFPGA(void *ptr, size_t len, size_t offset) {
 	#else
 	rdtscll(dma_start);
 	#endif
-	//printk(KERN_INFO "FPGA address being accessed is %ld\n", FPGA_DRAM_BASE + offset);
 	dma_device_transfer_m2m(dev.dma_dev[0], FPGA_DRAM_BASE + offset, dma_unit_round_up(len), __pa(dev.dma_buf),
 			SYNC_CALL | TX_SOF | TX_EOF, NULL);
 	#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 2, 2)
@@ -295,7 +292,6 @@ int transferDataFromFPGA(void *ptr, size_t len, size_t offset) {
 	}
 	diff = dma_finish-dma_start;
 	scaleFactor = (u32)((1000000) << 10)/(HZ*(u32)100000u);
-	//printk(KERN_INFO "dma ns %ld\n", (diff * scaleFactor) >> 10);
 	return 0;
 }
 

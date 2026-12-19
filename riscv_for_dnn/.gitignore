@@ -1,0 +1,10 @@
+slurm*.out
+*.log
+*.str
+*.jou
+*.tmp
+vivado_proj/
+src/mvm/DpuArrayTopWrapper.sv
+.cxl.ip/
+.cxl*
+.Xil/
